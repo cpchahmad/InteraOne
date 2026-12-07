@@ -2,7 +2,6 @@ import { MaterialSymbol } from "@/shared/ui/material-symbol";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useWidget } from "@/domains/widget/hooks/useWidget";
-import { authApi } from "@/domains/auth/api/auth.api";
 import {
   Bell,
   BookOpen,
@@ -152,11 +151,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, isAuthenticated, isLoading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const logoutMutation = useLogout();
-  const orgRole = authApi.getOrgRole() || user?.role;
-  const canManageWidget = orgRole === "owner" || orgRole === "admin";
-  const { data: widgetData } = useWidget({
-    enabled: isAuthenticated && canManageWidget,
-  });
 
   const chatMatch = location.pathname.match(
     /\/dashboard\/conversations\/inbox\/chat\/([a-fA-F0-9]+)/,
@@ -190,6 +184,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }, [ticketDetail]);
 
   const orgRole: OrgRole | null = isAuthenticated ? authApi.getOrgRole() : null;
+  const { data: widgetData } = useWidget({
+    enabled: isAuthenticated && (orgRole === "owner" || orgRole === "admin"),
+  });
   const activeOrgId = isAuthenticated ? authApi.getActiveOrgId() : null;
   const canAccessContacts = true;
   const billingVisible = getInteraOneMode() === "cloud" && isEeEnabledByEnv();
