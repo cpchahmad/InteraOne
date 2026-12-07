@@ -53,10 +53,18 @@ export function isLocalDomain(input?: string): boolean {
 }
 
 export function isAllowedDomain(domain: string): boolean {
+  const allowed = config.app.allowedDomains || [];
+  if (allowed.includes("*")) return true;
   if (!domain) return false;
   const normalized = normalizeDomain(domain);
-  const allowed = config.app.allowedDomains || [];
-  return allowed.some(d => normalizeDomain(d) === normalized);
+  return allowed.some((d) => {
+    const pattern = d.trim().toLowerCase();
+    if (!pattern) return false;
+    if (pattern.startsWith("*.")) {
+      return isDomainMatch(normalized, pattern.slice(2), true);
+    }
+    return normalizeDomain(pattern) === normalized;
+  });
 }
 
 /**
@@ -78,6 +86,7 @@ export function isDomainMatch(
 
 export function requiresDomainVerification(environment: string, origin?: string): boolean {
   if (environment !== "production") return false;
+  if ((config.app.allowedDomains || []).includes("*")) return false;
   if (!origin) return true;
   const normalized = normalizeDomain(origin);
   if (isLocalDomain(normalized)) return false;
