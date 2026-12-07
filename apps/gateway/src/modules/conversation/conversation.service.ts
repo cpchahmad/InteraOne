@@ -18,6 +18,7 @@ import { assistQueue } from "@shared/infra/queue";
 
 const INBOX_QUEUE_CONDITIONS = [
   { channel: "threads" },
+  { channel: "widget" },
   { "metadata.escalatedAt": { $ne: null } },
   { "metadata.pendingEscalation": true },
 ];

@@ -63,7 +63,7 @@ services:
       - RATE_LIMIT_WINDOW_MS=${RATE_LIMIT_WINDOW_MS:-60000}
       - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-1000}
       - THREADS_TLS_MODE=${THREADS_TLS_MODE:-disabled}
-      - ALLOWED_DOMAINS=${ALLOWED_DOMAINS:-ayra.one,*.ayra.one}
+      - ALLOWED_DOMAINS=${ALLOWED_DOMAINS:-ayera.one,*.ayera.one}
       - COMPOSIO_ENABLED=${COMPOSIO_ENABLED:-false}
       - COMPOSIO_API_KEY=${COMPOSIO_API_KEY:-}
       - COMPOSIO_REDIRECT_URL=${COMPOSIO_REDIRECT_URL:-}
@@ -221,6 +221,24 @@ services:
     command: server /data --console-address ":9002" --address ":9001"
     volumes:
       - silo_data:/data
+    networks:
+      - default
+      - coolify
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.middlewares.interaone-silo-host.headers.customrequestheaders.Host=silo:9001
+      - traefik.http.middlewares.interaone-redirect-https.redirectscheme.scheme=https
+      - traefik.http.routers.interaone-silo-http.entrypoints=http
+      - traefik.http.routers.interaone-silo-http.rule=Host(`inbox.tetralogicx.com`) && (PathPrefix(`/interaone-widget`) || PathPrefix(`/interaone`))
+      - traefik.http.routers.interaone-silo-http.middlewares=interaone-redirect-https
+      - traefik.http.routers.interaone-silo-http.service=interaone-silo
+      - traefik.http.routers.interaone-silo-https.entrypoints=https
+      - traefik.http.routers.interaone-silo-https.rule=Host(`inbox.tetralogicx.com`) && (PathPrefix(`/interaone-widget`) || PathPrefix(`/interaone`))
+      - traefik.http.routers.interaone-silo-https.middlewares=interaone-silo-host
+      - traefik.http.routers.interaone-silo-https.tls=true
+      - traefik.http.routers.interaone-silo-https.tls.certresolver=letsencrypt
+      - traefik.http.services.interaone-silo.loadbalancer.server.port=9001
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9001/minio/health/live"]
       interval: 30s
@@ -241,3 +259,7 @@ volumes:
   redis_data:
   silo_data:
   qdrant_data:
+
+networks:
+  coolify:
+    external: true

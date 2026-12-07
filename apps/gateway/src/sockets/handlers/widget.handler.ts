@@ -107,18 +107,43 @@ export const handleWidgetMessage = ({ socket, io }: { socket: any; io: any }) =>
 
           const subscriptionExpired = socket.data.user.subscriptionExpired === true;
 
-          await aiQueue.add("process", {
-            organizationId: orgId.toString(),
-            conversationId,
-            content,
-            messageId: message._id.toString(),
-            companyName,
-            fallbackToAgent,
-            collectUserInfo,
-            channel: "widget",
-            aiEnabled,
-            subscriptionExpired,
-          });
+          if (!aiEnabled) {
+            const escalatedAt = new Date();
+            await Conversation.updateOne(
+              { _id: conversationId },
+              {
+                $set: {
+                  "metadata.pendingEscalation": true,
+                  "metadata.escalatedAt": escalatedAt,
+                },
+              },
+            );
+            gateState.escalatedAt = escalatedAt;
+            io.to(`org:${orgId}`).emit("new_message", {
+              conversationId,
+              message: {
+                _id: message._id,
+                senderId: message.senderId,
+                content: message.content,
+                type: message.type,
+                metadata: message.metadata,
+                createdAt: message.createdAt,
+              },
+            });
+          } else {
+            await aiQueue.add("process", {
+              organizationId: orgId.toString(),
+              conversationId,
+              content,
+              messageId: message._id.toString(),
+              companyName,
+              fallbackToAgent,
+              collectUserInfo,
+              channel: "widget",
+              aiEnabled,
+              subscriptionExpired,
+            });
+          }
         }
       } catch (error: any) {
         logger.error(`Error in widget send_message: ${error.message}`);
